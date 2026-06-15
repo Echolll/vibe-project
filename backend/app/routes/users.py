@@ -20,6 +20,15 @@ DbSession = Annotated[Session, Depends(get_db)]
 def get_user_me(current_user: Users = Depends(get_current_user)):
     return current_user
 
+@router.post('/me/verify-gosuslugi', response_model=UserFull,
+             summary='Подтверждение профиля через Госуслуги (Mock)',
+             description='Имитирует успешную авторизацию через ЕСИА и устанавливает флаг is_verified = True')
+def verify_gosuslugi(db: DbSession, current_user: Users = Depends(get_current_user)):
+    current_user.is_verified = True
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
 @router.get("/me/events", response_model = List[EventShort],
             summary = "Получить список всех событий текущего пользователя",
             description = "Возвращает краткую информацию о всех мероприятиях, созданных текущим пользователем"

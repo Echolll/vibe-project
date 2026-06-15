@@ -58,6 +58,10 @@ export const getUserEventStatus = async (eventId) => {
 
 // ========== СВЯЗАННЫЕ С ПОЛЬЗОВАТЕЛЯМИ И ПРОФИЛЕМ ==========
 
+export const verifyGosuslugi = async () => {
+  const response = await apiClient.post('/users/me/verify-gosuslugi');
+  return response.data;
+};
 export const getMyProfile = async () => {
   const response = await apiClient.get('/users/me');
   return response.data;

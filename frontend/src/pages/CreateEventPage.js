@@ -46,7 +46,11 @@ function CreateEventPage() {
       });
       navigate('/events');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Ошибка создания события');
+      let msg = err.response?.data?.detail || 'Ошибка создания события';
+      if (typeof msg !== 'string') {
+        msg = JSON.stringify(msg);
+      }
+      setError(msg);
     } finally {
       setLoading(false);
     }

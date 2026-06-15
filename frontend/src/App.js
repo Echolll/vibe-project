@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Home from './pages/Home';
 import EventsPage from './pages/EventsPage';
-import EventDetailPage from './pages/EventDetailPage';
+// Удален импорт EventDetailPage
 import CreateEventPage from './pages/CreateEventPage';
 import ManageParticipantsPage from './pages/ManageParticipantsPage';
 import ProfilePage from './pages/ProfilePage';
@@ -17,7 +17,7 @@ function App() {
         <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/events" element={<EventsPage />} />
-        <Route path="/events/:id" element={<EventDetailPage />} />
+
         <Route path="/events/:id/manage" element={<ManageParticipantsPage />} />
         <Route path="/create" element={<CreateEventPage />} />
         <Route path="/profile" element={<ProfilePage />} />

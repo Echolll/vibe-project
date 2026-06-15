@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getEvents } from '../services/api';
 import Header from '../components/Header';
+import EventCard from '../components/EventCard';
+import EventDetailModal from '../components/EventDetailModal';
 import './EventsPage.css';
-
 function EventsPage() {
   const [events, setEvents] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [selectedEventId, setSelectedEventId] = useState(null);
 
   useEffect(() => {
     const load = async () => {
@@ -50,22 +52,17 @@ function EventsPage() {
 
         <div className="events-grid">
           {filteredEvents.map(event => (
-            <Link to={`/events/${event.id}`} key={event.id} className="event-card">
-              <div className="event-card-image">
-                <div className="event-card-placeholder">🎉</div>
-              </div>
-              <div className="event-card-content">
-                <h3>{event.title}</h3>
-                <p className="event-description">{event.description?.substring(0, 100) || 'Описание отсутствует'}...</p>
-                <div className="event-meta">
-                  <span>📅 {event.date?.split('T')[0]}</span>
-                  <span>📍 {event.location || 'Место не указано'}</span>
-                </div>
-              </div>
-            </Link>
+            <EventCard key={event.id} event={event} onClick={setSelectedEventId} />
           ))}
         </div>
       </div>
+      
+      {selectedEventId && (
+        <EventDetailModal 
+          eventId={selectedEventId} 
+          onClose={() => setSelectedEventId(null)} 
+        />
+      )}
     </div>
   );
 }

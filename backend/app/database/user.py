@@ -15,6 +15,7 @@ class Users(Base):
     bio = Column(String)
     rating = Column(Float, default=0.0)
     is_active = Column(Boolean, default=True)
+    is_verified = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.now)
 
     created_events = relationship('Events', back_populates = 'creator', foreign_keys = 'Events.creator_id')

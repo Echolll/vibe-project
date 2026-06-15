@@ -48,6 +48,7 @@ class UserShort(BaseModel):
     full_name: str | None = Field(None)
     avatar: str | None = Field(None, description="Ссылка на аватар профиля")
     is_active: bool
+    is_verified: bool = Field(False)
     rating: float = Field(0.0)
 
     model_config = ConfigDict(
@@ -67,6 +68,7 @@ class UserFull(BaseModel):
     bio: str | None = Field(None, max_length=1000)
     rating: float = Field(0.0)
     is_active: bool
+    is_verified: bool = Field(False)
     created_at: datetime
 
     model_config = ConfigDict(

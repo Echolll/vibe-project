@@ -280,3 +280,19 @@ def leave_event(
     db.commit()
 
     return None
+
+@router.get("/{event_id}/my-status",
+            summary="Получить статус текущего пользователя для события")
+def get_my_status(
+    event_id: Annotated[int, Path(..., gt=0)],
+    db: DbSession,
+    current_user: Users = Depends(get_current_user)
+):
+    participation = db.query(Participants).filter(
+        Participants.event_id == event_id,
+        Participants.user_id == current_user.id
+    ).first()
+    
+    if participation:
+        return {"status": participation.status}
+    return {"status": None}

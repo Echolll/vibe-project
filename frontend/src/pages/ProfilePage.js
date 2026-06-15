@@ -8,11 +8,19 @@ import {
   getUserReviews, 
   createReview,
   getEvents,
-  deleteUser
+  updateUser,
+  updateUserPassword,
+  deleteUser,
+  verifyGosuslugi
 } from '../services/api';
 import { AuthContext } from '../context/AuthContext';
+import EventCard from '../components/EventCard';
+import EventDetailModal from '../components/EventDetailModal';
+import ReviewCard from '../components/ReviewCard';
+import UserProfileCard from '../components/UserProfileCard';
+import EditProfileModal from '../components/EditProfileModal';
+import DeleteAccountModal from '../components/DeleteAccountModal';
 import './ProfilePage.css';
-
 function ProfilePage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -25,6 +33,8 @@ function ProfilePage() {
   
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [verifyingGosuslugi, setVerifyingGosuslugi] = useState(false);
+  const [selectedEventId, setSelectedEventId] = useState(null);
   
   // Состояния для редактирования
   const [showEditModal, setShowEditModal] = useState(false);
@@ -161,6 +171,20 @@ function ProfilePage() {
     }
   };
 
+  const handleVerifyGosuslugi = async () => {
+    try {
+      setVerifyingGosuslugi(true);
+      // Имитация небольшой задержки для "красоты"
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      await verifyGosuslugi();
+      setProfile({ ...profile, is_verified: true });
+    } catch (err) {
+      alert('Ошибка при подтверждении через Госуслуги');
+    } finally {
+      setVerifyingGosuslugi(false);
+    }
+  };
+
   if (loading) return <div className="loading">Загрузка профиля...</div>;
   if (!profile) return <div className="loading">Профиль не найден</div>;
   
@@ -171,50 +195,19 @@ function ProfilePage() {
       <div className="profile-header">
         <Link to="/events" className="back-link">← Назад к активностям</Link>
       </div>
-
+      
       <div className="profile-content">
         {/* Левая колонка - Карточка пользователя */}
         <div className="profile-sidebar">
-          <div className="user-card">
-            <div className="avatar">
-              {profile.avatar ? (
-                <img src={profile.avatar} alt="Аватар" className="avatar-image" />
-              ) : (
-                <div className="avatar-placeholder">{profile.username.charAt(0).toUpperCase()}</div>
-              )}
-            </div>
-            <h1 className="username">{profile.full_name || profile.username}</h1>
-            <p className="email">{isMyProfile ? profile.email : '@' + profile.username}</p>
-            
-            <div className="rating-block">
-              <div className="stars">
-                {'★'.repeat(Math.round(rating?.average_rating || 0))}
-                {'☆'.repeat(5 - Math.round(rating?.average_rating || 0))}
-              </div>
-              <div className="rating-text">
-                {rating?.average_rating ? rating.average_rating.toFixed(1) : 'Нет оценок'} 
-                <span className="reviews-count"> ({rating?.reviews_count || 0} отзывов)</span>
-              </div>
-            </div>
-            
-            {profile.bio && (
-              <div className="bio-block">
-                <h3>О себе</h3>
-                <p>{profile.bio}</p>
-              </div>
-            )}
-            
-            {isMyProfile && (
-              <>
-                <button className="btn-edit" onClick={() => setShowEditModal(true)}>
-                  Редактировать профиль
-                </button>
-                <button className="btn-delete" onClick={() => setShowDeletePrompt(true)}>
-                  Удалить аккаунт
-                </button>
-              </>
-            )}
-          </div>
+          <UserProfileCard 
+            profile={profile} 
+            isMyProfile={isMyProfile} 
+            rating={rating} 
+            onEditClick={() => setShowEditModal(true)} 
+            onDeleteClick={() => setShowDeletePrompt(true)} 
+            onVerifyClick={handleVerifyGosuslugi}
+            verifyingGosuslugi={verifyingGosuslugi}
+          />
         </div>
 
         {/* Правая колонка - Мероприятия и Отзывы */}
@@ -227,12 +220,7 @@ function ProfilePage() {
             ) : (
               <div className="events-grid-mini">
                 {events.map(event => (
-                  <Link to={`/events/${event.id}`} key={event.id} className="event-card-mini">
-                    <h4>{event.title}</h4>
-                    <div className="event-meta">
-                      <span>📅 {event.date?.split('T')[0]}</span>
-                    </div>
-                  </Link>
+                  <EventCard key={event.id} event={event} variant="mini" onClick={setSelectedEventId} />
                 ))}
               </div>
             )}
@@ -289,16 +277,7 @@ function ProfilePage() {
             ) : (
               <div className="reviews-list">
                 {reviews.map(review => (
-                  <div key={review.id} className="review-card">
-                    <div className="review-header">
-                      <span className="review-author">
-                        {review.from_user ? (review.from_user.full_name || review.from_user.username) : `Пользователь #${review.from_user_id}`}
-                      </span>
-                      <span className="review-rating">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span>
-                    </div>
-                    <p className="review-text">{review.comment}</p>
-                    <div className="review-date">{new Date(review.created_at).toLocaleDateString()}</div>
-                  </div>
+                  <ReviewCard key={review.id} review={review} />
                 ))}
               </div>
             )}
@@ -309,106 +288,30 @@ function ProfilePage() {
 
 
 
-      {/* Модальное окно редактирования профиля */}
-      {showEditModal && (
-        <div className="modal-overlay" onClick={() => setShowEditModal(false)}>
-          <div className="modal-content edit-profile-modal" onClick={e => e.stopPropagation()}>
-            <h3>Настройки профиля</h3>
-            <p>Здесь вы можете изменить свою личную информацию.</p>
-            
-            <div className="edit-form-grid">
-              <div className="form-group">
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500, color: '#475569' }}>Логин (username)</label>
-                <input 
-                  type="text" 
-                  value={editForm.username} 
-                  onChange={e => setEditForm({...editForm, username: e.target.value})}
-                  className="modal-input"
-                  placeholder="ivan_ivanov"
-                />
-              </div>
-              <div className="form-group">
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500, color: '#475569' }}>Email</label>
-                <input 
-                  type="email" 
-                  value={editForm.email} 
-                  onChange={e => setEditForm({...editForm, email: e.target.value})}
-                  className="modal-input"
-                  placeholder="ivan@example.com"
-                />
-              </div>
-              <div className="form-group full-width">
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500, color: '#475569' }}>Имя и Фамилия</label>
-                <input 
-                  type="text" 
-                  value={editForm.full_name} 
-                  onChange={e => setEditForm({...editForm, full_name: e.target.value})}
-                  className="modal-input"
-                  placeholder="Иван Иванов"
-                />
-              </div>
-              <div className="form-group full-width">
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500, color: '#475569' }}>Ссылка на фото (Аватар)</label>
-                <input 
-                  type="url" 
-                  value={editForm.avatar} 
-                  onChange={e => setEditForm({...editForm, avatar: e.target.value})}
-                  className="modal-input"
-                  placeholder="https://example.com/photo.jpg"
-                />
-              </div>
-              <div className="form-group full-width">
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500, color: '#475569' }}>О себе</label>
-                <textarea 
-                  value={editForm.bio} 
-                  onChange={e => setEditForm({...editForm, bio: e.target.value})}
-                  className="modal-input"
-                  placeholder="Расскажите о своих увлечениях..."
-                  style={{ minHeight: '60px', resize: 'vertical' }}
-                />
-              </div>
-            </div>
+      <EditProfileModal 
+        isOpen={showEditModal} 
+        onClose={() => setShowEditModal(false)} 
+        editForm={editForm} 
+        setEditForm={setEditForm} 
+        onSave={handleProfileSave} 
+        submitting={submitting} 
+      />
 
-            <div className="modal-actions">
-              <button className="btn-submit" onClick={handleProfileSave} disabled={submitting}>
-                {submitting ? 'Сохранение...' : 'Сохранить изменения'}
-              </button>
-              <button className="btn-edit" style={{ marginTop: 0 }} onClick={() => setShowEditModal(false)} disabled={submitting}>
-                Отмена
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <DeleteAccountModal 
+        isOpen={showDeletePrompt} 
+        onClose={() => {setShowDeletePrompt(false); setDeletePassword('');}} 
+        password={deletePassword} 
+        setPassword={setDeletePassword} 
+        onDelete={handleDeleteAccount} 
+        submitting={submitting} 
+      />
 
-      {/* Модальное окно подтверждения удаления */}
-      {showDeletePrompt && (
-        <div className="modal-overlay" onClick={() => setShowDeletePrompt(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <h3>Удаление аккаунта</h3>
-            <p style={{ color: '#ef4444' }}>Вы уверены, что хотите навсегда удалить свой аккаунт? Это действие нельзя отменить.</p>
-            
-            <div className="form-group">
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500, color: '#475569' }}>Введите пароль для подтверждения:</label>
-              <input 
-                type="password" 
-                value={deletePassword} 
-                onChange={e => setDeletePassword(e.target.value)}
-                className="modal-input"
-                placeholder="Ваш текущий пароль"
-              />
-            </div>
-
-            <div className="modal-actions">
-              <button className="btn-delete" onClick={handleDeleteAccount} disabled={submitting || !deletePassword} style={{ marginTop: 0 }}>
-                {submitting ? 'Удаление...' : 'Да, удалить навсегда'}
-              </button>
-              <button className="btn-edit" style={{ marginTop: 0 }} onClick={() => {setShowDeletePrompt(false); setDeletePassword('');}} disabled={submitting}>
-                Отмена
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Модалка события */}
+      {selectedEventId && (
+        <EventDetailModal 
+          eventId={selectedEventId} 
+          onClose={() => setSelectedEventId(null)} 
+        />
       )}
     </div>
   );
