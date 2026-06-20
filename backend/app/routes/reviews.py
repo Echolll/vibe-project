@@ -4,7 +4,7 @@ from sqlalchemy import func
 from typing import List
 
 from backend.app.utils.security import get_current_user
-from backend.app.database import get_db, Reviews
+from backend.app.database import get_db, Reviews, Events, Users, Participants
 from backend.app.schemas.reviews import ReviewCreate, ReviewResponse, UserRatingResponse
 
 router = APIRouter(prefix="/reviews", tags=["Reviews"])
@@ -31,6 +31,52 @@ def create_review(
             detail="Вы не можете поставить оценку самому себе."
         )
         
+    # 1. Проверяем, существует ли событие
+    event = db.query(Events).filter(Events.id == review_data.event_id).first()
+    if not event:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Событие не найдено."
+        )
+
+    # 2. Проверяем, существует ли получатель отзыва
+    to_user = db.query(Users).filter(Users.id == review_data.to_user_id).first()
+    if not to_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Получатель отзыва не найден."
+        )
+
+    # 3. Проверяем участие отправителя отзыва в событии
+    from_user_participated = (
+        event.creator_id == current_user.id
+        or db.query(Participants).filter(
+            Participants.event_id == event.id,
+            Participants.user_id == current_user.id,
+            Participants.status == "accepted"
+        ).first() is not None
+    )
+    if not from_user_participated:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Вы не можете оставить отзыв, так как не участвовали в этом событии."
+        )
+
+    # 4. Проверяем участие получателя отзыва в событии
+    to_user_participated = (
+        event.creator_id == to_user.id
+        or db.query(Participants).filter(
+            Participants.event_id == event.id,
+            Participants.user_id == to_user.id,
+            Participants.status == "accepted"
+        ).first() is not None
+    )
+    if not to_user_participated:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Этот пользователь не участвовал в указанном событии."
+        )
+
     existing_review = db.query(Reviews).filter(
         Reviews.from_user_id == current_user.id,
         Reviews.to_user_id == review_data.to_user_id,
